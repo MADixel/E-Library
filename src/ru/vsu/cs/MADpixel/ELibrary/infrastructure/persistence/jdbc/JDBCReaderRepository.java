@@ -196,6 +196,8 @@ public class JDBCReaderRepository implements ReaderRepository {
                 insert(entity, conn);
             }
         }
+
+        conn.commit();
     }
 
     private void insert(Reader entity, Connection conn) throws SQLException {
@@ -226,7 +228,6 @@ public class JDBCReaderRepository implements ReaderRepository {
             }
         }
 
-        conn.commit();
     }
 
     private void update(Reader entity, Connection conn) throws SQLException {

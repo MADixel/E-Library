@@ -10,11 +10,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface BookRepository extends Repository<Book> {
-    public Book findByKey (UUID id);
-    public List<Book> findByAuthor (Name author);
-    public List<Book> findByTitle (Name title);
-    public List<Book> findByPublisher (Name publisher);
-    public List<Book> findByGenre (String genre);
-    public List<Book> findByAgeLimit (AgeLimit ageLimit);
+    Book findByKey (UUID id);
+    List<Book> findByAuthor (Name author);
+    List<Book> findByTitle (Name title);
+    List<Book> findByPublisher (Name publisher);
+    List<Book> findByGenre (String genre);
+    List<Book> findByAgeLimit (AgeLimit ageLimit);
 
 }

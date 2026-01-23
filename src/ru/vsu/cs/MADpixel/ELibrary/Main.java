@@ -24,10 +24,10 @@ public class Main {
         JDBCBookRepository bookRepo = new JDBCBookRepository();
         JDBCReaderRepository readerRepo = new JDBCReaderRepository();
 
-        Book book = new Book("A. Puskin", "Ruslan and Ludmila", "Mosizdat", "3+", "");
-        book.addGenre(new Genre("Poem"));
-        book.addGenre(new Genre("Fairy tale"));
-        bookRepo.save(book);
+//        Book book = new Book("A. Puskin", "Ruslan and Ludmila", "Mosizdat", "3+", "");
+//        book.addGenre(new Genre("Poem"));
+//        book.addGenre(new Genre("Fairy tale"));
+//        bookRepo.save(book);
 
         Reader reader = new Reader("Nekonya", "John", "Sebastian", "Smith", "nekonya@mail.com");
         reader.addBookmark(new Bookmark(100, bookRepo.findByTitle(new Name("Ruslan and Ludmila")).getFirst().getBookID()));

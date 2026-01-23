@@ -183,6 +183,22 @@ public class JDBCReaderRepository implements ReaderRepository {
     public void save(Reader entity) throws SQLException {
         Connection conn = getConnection();
         conn.setAutoCommit(false);
+
+        String checkSQL = """
+                SELECT login FROM "Reader" WHERE login = ?
+                """;
+
+        try (PreparedStatement ps = conn.prepareStatement(checkSQL)){
+            ps.setString(1, entity.getLogin());
+            if (ps.executeQuery().next()) {
+                update(entity, conn);
+            } else {
+                insert(entity, conn);
+            }
+        }
+    }
+
+    private void insert(Reader entity, Connection conn) throws SQLException {
         String sql = """
                 INSERT INTO "Reader" (login, first_name, second_name, third_name, "e-mail") VALUES (?, ?, ?, ?, ?)
                 """;
@@ -211,6 +227,23 @@ public class JDBCReaderRepository implements ReaderRepository {
         }
 
         conn.commit();
+    }
+
+    private void update(Reader entity, Connection conn) throws SQLException {
+        String sql = """
+                UPDATE "Reader"
+                SET first_name = ?, second_name = ?, third_name = ?, "e-mail" = ?
+                WHERE login = ?
+                """;
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, entity.getFirstName());
+            ps.setString(2, entity.getSecondName());
+            ps.setString(3, entity.getThirdName());
+            ps.setString(4, entity.geteMail());
+            ps.setString(5, entity.getLogin());
+            ps.executeUpdate();
+        }
     }
 
     private void loadBookmarksForReader (Reader reader) {

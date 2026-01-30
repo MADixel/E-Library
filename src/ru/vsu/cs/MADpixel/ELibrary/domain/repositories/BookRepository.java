@@ -16,5 +16,6 @@ public interface BookRepository extends Repository<Book> {
     List<Book> findByPublisher (Name publisher);
     List<Book> findByGenre (String genre);
     List<Book> findByAgeLimit (AgeLimit ageLimit);
-
+    List<Book> findByAuthorOrTitle (String value);
+    List<Book> findAll();
 }

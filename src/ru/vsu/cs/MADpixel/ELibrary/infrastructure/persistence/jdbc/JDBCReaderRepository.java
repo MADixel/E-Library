@@ -39,7 +39,8 @@ public class JDBCReaderRepository implements ReaderRepository {
                         rs.getString("first_name"),
                         rs.getString("second_name"),
                         rs.getString("third_name"),
-                        rs.getString("e-mail")
+                        rs.getString("e-mail"),
+                        rs.getString("hash")
                 );
 
                 loadBookmarksForReader(reader);
@@ -75,7 +76,8 @@ public class JDBCReaderRepository implements ReaderRepository {
                         rs.getString("first_name"),
                         rs.getString("second_name"),
                         rs.getString("third_name"),
-                        rs.getString("e-mail")
+                        rs.getString("e-mail"),
+                        rs.getString("hash")
                 );
 
                 loadBookmarksForReader(reader);
@@ -143,7 +145,11 @@ public class JDBCReaderRepository implements ReaderRepository {
                 WHERE login = ?
                 """;
 
-        return find(login, sql).getFirst();
+        List<Reader> readers = find(login, sql);
+        if (readers.isEmpty()) {
+            return  null;
+        }
+        return readers.getFirst();
     }
 
     @Override
@@ -164,7 +170,8 @@ public class JDBCReaderRepository implements ReaderRepository {
                         rs.getString("first_name"),
                         rs.getString("second_name"),
                         rs.getString("third_name"),
-                        rs.getString("e-mail")
+                        rs.getString("e-mail"),
+                        rs.getString("hash")
                 );
 
                 loadBookmarksForReader(reader);
@@ -202,7 +209,7 @@ public class JDBCReaderRepository implements ReaderRepository {
 
     private void insert(Reader entity, Connection conn) throws SQLException {
         String sql = """
-                INSERT INTO "Reader" (login, first_name, second_name, third_name, "e-mail") VALUES (?, ?, ?, ?, ?)
+                INSERT INTO "Reader" (login, first_name, second_name, third_name, "e-mail", hash) VALUES (?, ?, ?, ?, ?, ?)
                 """;
 
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -211,6 +218,7 @@ public class JDBCReaderRepository implements ReaderRepository {
             ps.setString(3, entity.getSecondName());
             ps.setString(4, entity.getThirdName());
             ps.setString(5, entity.geteMail());
+            ps.setString(6, entity.getHash());
             ps.executeUpdate();
         }
 
@@ -233,7 +241,7 @@ public class JDBCReaderRepository implements ReaderRepository {
     private void update(Reader entity, Connection conn) throws SQLException {
         String sql = """
                 UPDATE "Reader"
-                SET first_name = ?, second_name = ?, third_name = ?, "e-mail" = ?
+                SET first_name = ?, second_name = ?, third_name = ?, "e-mail" = ?, hash = ?
                 WHERE login = ?
                 """;
 
@@ -242,7 +250,8 @@ public class JDBCReaderRepository implements ReaderRepository {
             ps.setString(2, entity.getSecondName());
             ps.setString(3, entity.getThirdName());
             ps.setString(4, entity.geteMail());
-            ps.setString(5, entity.getLogin());
+            ps.setString(5, entity.getHash());
+            ps.setString(6, entity.getLogin());
             ps.executeUpdate();
         }
     }

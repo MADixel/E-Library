@@ -4,6 +4,8 @@ import ru.vsu.cs.MADpixel.ELibrary.domain.entities.BookCatalog.Book;
 import ru.vsu.cs.MADpixel.ELibrary.domain.entities.BookCatalog.Genre;
 import ru.vsu.cs.MADpixel.ELibrary.domain.entities.reader.Reader;
 import ru.vsu.cs.MADpixel.ELibrary.domain.repositories.BookRepository;
+import ru.vsu.cs.MADpixel.ELibrary.domain.repositories.ReaderRepository;
+import ru.vsu.cs.MADpixel.ELibrary.domain.services.*;
 import ru.vsu.cs.MADpixel.ELibrary.domain.value_objects.Bookmark;
 import ru.vsu.cs.MADpixel.ELibrary.domain.value_objects.Mail;
 import ru.vsu.cs.MADpixel.ELibrary.domain.value_objects.Name;
@@ -20,21 +22,43 @@ import static ru.vsu.cs.MADpixel.ELibrary.infrastructure.persistence.jdbc.Databa
 
 public class Main {
     public static void main(String[] args) throws Exception {
-//        There is some test inserts in db
-        JDBCBookRepository bookRepo = new JDBCBookRepository();
-        JDBCReaderRepository readerRepo = new JDBCReaderRepository();
+        BookRepository bookRepository = new JDBCBookRepository();
+        ReaderRepository readerRepository = new JDBCReaderRepository();
+        CatalogService catalogService = new CatalogService(bookRepository);
 
-//        Book book = new Book("A. Puskin", "Ruslan and Ludmila", "Mosizdat", "3+", "");
-//        book.addGenre(new Genre("Poem"));
-//        book.addGenre(new Genre("Fairy tale"));
-//        bookRepo.save(book);
+        List<Genre> genres = new ArrayList<>();
+        genres.add(new Genre("Poem"));
+        genres.add(new Genre("Fairy tale"));
+        catalogService.addBook("A. Puskin", "Ruslan and Ludmila", "Mosizdat", "3+", "", genres);
+        genres.clear();
 
-        Reader reader = new Reader("Nekonya", "John", "Sebastian", "Smith", "nekonya@mail.com");
-        reader.addBookmark(new Bookmark(100, bookRepo.findByTitle(new Name("Ruslan and Ludmila")).getFirst().getBookID()));
-        readerRepo.save(reader);
+        genres.add(new Genre("Novel"));
+        catalogService.addBook("M. Lermontov", "Hero of Our Time", "Mosizdat", "12+", "", genres);
 
-//        Search operations for ensure that inserts were executed
-        System.out.println(readerRepo.findByLogin("Nekonya").toString());
-        System.out.println(bookRepo.findByTitle(new Name("Ruslan and Ludmila")).toString());
+        System.out.println(catalogService.getAllBooks().toString());
+
+        SearchService searchService = new SearchService(bookRepository);
+
+        Book book = searchService.search("Ruslan and Ludmila").getFirst();
+        book.addGenre(new Genre("Romantic"));
+        book.setPublisher(new Name("PiterIzdat"));
+        catalogService.updateBook(book);
+
+        RegistrationService registrationService = new RegistrationService(readerRepository);
+
+        registrationService.register("nekonya", "Константин", "Валерьевич", "Лебеда", "nekonya@mail.com", "12345678");
+
+        AuthorizationService authorizationService = new AuthorizationService(readerRepository);
+
+        Reader reader = authorizationService.authorise("nekonya", "12345678");
+
+        BookmarkService bookmarkService = new BookmarkService();
+
+        bookmarkService.addOrUpdateBookmark(new Bookmark(45, book.getBookID()), reader);
+
+        System.out.println(reader.getBookmarks().toString());
+
+        authorizationService.update(reader);
+
     }
 }

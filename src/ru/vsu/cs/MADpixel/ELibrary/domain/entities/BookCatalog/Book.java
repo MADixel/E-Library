@@ -106,4 +106,20 @@ public class Book { //Aggregate root
                 ", contentPath='" + getContentPath() + '\'' +
                 '}';
     }
+
+    public void setAuthor(Name author) {
+        this.author = author;
+    }
+
+    public void setTitle(Name title) {
+        this.title = title;
+    }
+
+    public void setPublisher(Name publisher) {
+        this.publisher = publisher;
+    }
+
+    public void setContentPath(String contentPath) {
+        this.contentPath = contentPath;
+    }
 }

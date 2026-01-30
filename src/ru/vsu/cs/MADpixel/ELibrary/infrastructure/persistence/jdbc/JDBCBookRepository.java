@@ -93,6 +93,51 @@ public class JDBCBookRepository implements BookRepository {
     }
 
     @Override
+    public List<Book> findByAuthorOrTitle(String value) {
+        List<Book> bookList = new ArrayList<>(findByAuthorLike(new Name(value)));
+        bookList.addAll(findByTitleLike(new Name(value)));
+        return bookList;
+    }
+
+    @Override
+    public List<Book> findAll() {
+        String sql = """
+                SELECT al.limit_value, b.book_id,b.author, b.title, b.publisher, al.agelimit_id, b.content_path
+                FROM "Book" b
+                LEFT JOIN "Age_limit" al ON b.agelimit_id = al.agelimit_id
+                """;
+
+        List<Book> books = new ArrayList<>();
+
+        try (Connection conn = getConnection();
+        PreparedStatement ps = conn.prepareStatement(sql)){
+            ResultSet rs = ps.executeQuery();
+
+            while(rs.next()) {
+                String limitValue = rs.getString("limit_value");
+                UUID limit_id = UUID.fromString(rs.getString("agelimit_id"));
+
+                AgeLimit ageLimit = new AgeLimit(limit_id, limitValue);
+                Book book = new Book(
+                        UUID.fromString(rs.getString("book_id")),
+                        rs.getString("author"),
+                        rs.getString("title"),
+                        rs.getString("publisher"),
+                        ageLimit,
+                        rs.getString("content_path")
+                );
+                loadGenresForBook(conn, book);
+
+                books.add(book);
+            }
+
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        return books;
+    }
+
+    @Override
     public Book findByKey(UUID id) {
         String sql = """
                 SELECT al.limit_value, b.book_id,b.author, b.title, b.publisher, al.agelimit_id, b.content_path
@@ -102,6 +147,28 @@ public class JDBCBookRepository implements BookRepository {
                 """;
 
         return find(id, sql).getFirst();
+    }
+
+    private List<Book> findByTitleLike (Name title) {
+        String sql = """
+                SELECT al.limit_value, b.book_id,b.author, b.title, b.publisher, al.agelimit_id, b.content_path
+                FROM "Book" b
+                LEFT JOIN "Age_limit" al ON b.agelimit_id = al.agelimit_id
+                WHERE b.title LIKE ?
+                """;
+
+        return find("%" + title.getName() + "%", sql);
+    }
+
+    private List<Book> findByAuthorLike (Name author) {
+        String sql = """
+                SELECT al.limit_value, b.book_id,b.author, b.title, b.publisher, al.agelimit_id, b.content_path
+                FROM "Book" b
+                LEFT JOIN "Age_limit" al ON b.agelimit_id = al.agelimit_id
+                WHERE b.author LIKE ?
+                """;
+
+        return find("%" + author.getName() + "%", sql);
     }
 
     private List<Book> find (Object value, String sql)  {
@@ -182,6 +249,26 @@ public class JDBCBookRepository implements BookRepository {
         Connection conn = getConnection();
         boolean autoCommitWas = conn.getAutoCommit();
         conn.setAutoCommit(false);
+
+        String checkSQL = """
+                SELECT book_id FROM "Book" WHERE book_id = ?
+                """;
+        try (PreparedStatement ps = conn.prepareStatement(checkSQL)) {
+            ps.setObject(1, entity.getBookID());
+
+            if (ps.executeQuery().next()) {
+                update(entity, conn);
+            } else {
+                insert(entity, conn);
+            }
+        }
+
+        conn.commit();
+
+
+    }
+
+    private void insert (Book entity, Connection conn) throws SQLException {
         String checkSql = "SELECT limit_value, agelimit_id FROM \"Age_limit\" WHERE limit_value = ? LIMIT 1";
         try (PreparedStatement ps = conn.prepareStatement(checkSql)) {
             ps.setString(1, entity.getAgeLimit().getAgeLimit());
@@ -240,11 +327,60 @@ public class JDBCBookRepository implements BookRepository {
             conn.rollback();
             throw new RuntimeException(e);
         }
-
-        conn.commit();
-
-
     }
+
+    private void update(Book entity, Connection conn) throws SQLException {
+        String checkSql = "SELECT limit_value, agelimit_id FROM \"Age_limit\" WHERE limit_value = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(checkSql)) {
+            ps.setString(1, entity.getAgeLimit().getAgeLimit());
+            ResultSet rs = ps.executeQuery();
+            if (!rs.next()) {
+                insertLimit(entity.getAgeLimit(), conn);
+            } else {
+                entity.getAgeLimit().setLimitID(rs.getString("agelimit_id"));
+            }
+        } catch (SQLException e) {
+            conn.rollback();
+            throw new RuntimeException(e);
+        }
+
+        checkSql = "SELECT genre, genre_id FROM  \"Genre\" WHERE genre = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(checkSql)) {
+            List<Genre> genres = entity.getGenres();
+            for (Genre gen : genres) {
+                ps.setString(1, gen.getGenreName());
+                ResultSet rs = ps.executeQuery();
+                if (!rs.next()) {
+                    insertGenre(gen, conn);
+                } else {
+                    gen.setGenreId(rs.getString("genre_id"));
+                }
+            }
+
+        } catch (SQLException e) {
+            conn.rollback();
+            throw new RuntimeException(e);
+        }
+
+        String sql = """
+                UPDATE "Book"
+                SET author = ?, title = ?, publisher = ?, agelimit_id = ?, content_path = ?
+                WHERE book_id = ?
+                """;
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, entity.getAuthor());
+            ps.setString(2, entity.getTitle());
+            ps.setString(3, entity.getPublisher());
+            ps.setObject(4, entity.getAgeLimit().getLimitID());
+            ps.setString(5, entity.getContentPath());
+            ps.setObject(6, entity.getBookID());
+            ps.executeUpdate();
+        }
+
+        
+    }
+
 
     private void insertGenre(Genre gen, Connection conn) throws SQLException {
         String sql = "INSERT INTO  \"Genre\" (genre_id, genre) VALUES (?, ?)";

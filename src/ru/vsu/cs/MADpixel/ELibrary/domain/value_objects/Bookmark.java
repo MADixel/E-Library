@@ -22,6 +22,14 @@ public class Bookmark {
     }
 
     @Override
+    public String toString() {
+        return "ru.vsu.cs.MADpixel.ELibrary.domain.value_objects.Bookmark{" +
+                "bookmark=" + getBookmark() +
+                ", bookId=" + getBookId() +
+                '}';
+    }
+
+    @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
         Bookmark bookmark1 = (Bookmark) o;

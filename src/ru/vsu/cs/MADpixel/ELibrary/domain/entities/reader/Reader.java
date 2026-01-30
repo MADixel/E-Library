@@ -17,15 +17,18 @@ public class Reader {
 
     private Mail eMail;
 
+    private String hash;
+
     private List<Bookmark> bookmarks;
 
-    public Reader(String login, String firstName, String secondName, String thirdName, String eMail) throws Exception {
+    public Reader(String login, String firstName, String secondName, String thirdName, String eMail, String hash) throws Exception {
         this.login = login;
         this.firstName = new Name(firstName);
         this.secondName = secondName;
         this.thirdName = new Name(thirdName);
         this.eMail = new Mail(eMail);
         this.bookmarks = new ArrayList<>();
+        this.hash = hash;
     }
 
     public String getLogin() {
@@ -48,13 +51,20 @@ public class Reader {
         return eMail.geteMail();
     }
 
-
     public List<Bookmark> getBookmarks() {
         return bookmarks;
     }
 
     public void setBookmarks(List<Bookmark> bookmarks) {
         this.bookmarks = bookmarks;
+    }
+
+    public String getHash() {
+        return hash;
+    }
+
+    public void setHash(String hash) {
+        this.hash = hash;
     }
 
     public void addBookmark (Bookmark bookmark) {
@@ -71,6 +81,22 @@ public class Reader {
                 bookmarks.set(i, bookmark);
             }
         }
+    }
+
+    public void setFirstName(Name firstName) {
+        this.firstName = firstName;
+    }
+
+    public void setSecondName(String secondName) {
+        this.secondName = secondName;
+    }
+
+    public void setThirdName(Name thirdName) {
+        this.thirdName = thirdName;
+    }
+
+    public void seteMail(Mail eMail) {
+        this.eMail = eMail;
     }
 
     @Override
@@ -96,4 +122,6 @@ public class Reader {
     public int hashCode() {
         return Objects.hash(login, firstName, secondName, thirdName, eMail, bookmarks);
     }
+
+
 }
